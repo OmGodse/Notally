@@ -191,6 +191,7 @@ class BaseNoteModel(private val app: Application) : AndroidViewModel(app) {
 
                 database.checkpoint()
                 Export.backupDatabase(app, zipStream)
+                Export.backupPreferences(app, zipStream)
 
                 delay(1000)
 
@@ -266,6 +267,16 @@ class BaseNoteModel(private val app: Application) : AndroidViewModel(app) {
                 val databaseFile = File(backupDir, NotallyDatabase.DatabaseName)
                 val inputStream = zipFile.getInputStream(databaseEntry)
                 IO.copyStreamToFile(inputStream, databaseFile)
+
+                // Backups made before settings were included simply don't have this entry
+                zipFile.getEntry(Export.PreferencesEntryName)?.let { entry ->
+                    try {
+                        val json = JSONObject(zipFile.getInputStream(entry).bufferedReader().use { it.readText() })
+                        preferences.restoreFromBackupJson(json)
+                    } catch (exception: Exception) {
+                        Operations.log(app, exception)
+                    }
+                }
 
                 val database = SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY)
 

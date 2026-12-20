@@ -2,6 +2,7 @@ package com.omgodse.notally.preferences
 
 import android.app.Application
 import android.preference.PreferenceManager
+import org.json.JSONObject
 
 /**
  * Custom implementation of androidx.preference library
@@ -13,6 +14,7 @@ import android.preference.PreferenceManager
 class Preferences private constructor(app: Application) {
 
     private val preferences = PreferenceManager.getDefaultSharedPreferences(app)
+    private val backedUpListPrefs = listOf(View, Theme, DateFormat, TextSize)
     private val editor = preferences.edit()
 
     // Main thread (unfortunately)
@@ -97,6 +99,33 @@ class Preferences private constructor(app: Application) {
         }
     }
 
+
+    /**
+     * The settings that belong with the notes, so a backup can carry them.
+     * Auto backup is left out on purpose: it points at a folder this device has permission for.
+     */
+    fun toBackupJson(): JSONObject {
+        val json = JSONObject()
+        for (info in backedUpListPrefs) json.put(info.key, getListPref(info))
+        json.put(MaxItems.key, maxItems)
+        json.put(MaxLines.key, maxLines)
+        json.put(MaxTitle.key, maxTitle)
+        return json
+    }
+
+    /** Applies whatever valid settings the backup holds and ignores the rest, so older or odd backups still import. */
+    fun restoreFromBackupJson(json: JSONObject) {
+        for (info in backedUpListPrefs) {
+            val value = json.optString(info.key)
+            if (info.getEntryValues().contains(value)) savePreference(info, value)
+        }
+        for (info in listOf(MaxItems, MaxLines, MaxTitle)) {
+            if (json.has(info.key)) {
+                val value = json.optInt(info.key, info.defaultValue)
+                if (value in info.min..info.max) savePreference(info, value)
+            }
+        }
+    }
 
     fun showDateCreated(): Boolean {
         return dateFormat.value != DateFormat.none

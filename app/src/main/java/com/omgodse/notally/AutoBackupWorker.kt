@@ -40,6 +40,7 @@ class AutoBackupWorker(private val context: Context, params: WorkerParameters) :
                 database.checkpoint()
 
                 Export.backupDatabase(app, zipStream)
+                Export.backupPreferences(app, zipStream)
 
                 val imageRoot = IO.getExternalImagesDirectory(app)
                 val audioRoot = IO.getExternalAudioDirectory(app)
